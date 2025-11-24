@@ -10,13 +10,20 @@ export async function POST(req: NextRequest) {
     // Validasi input
     if (!username || !password) {
       return NextResponse.json(
-        { status: false, message: "Username atau password harus diisi", data: null },
+        {
+          status: false,
+          message: "Username atau password harus diisi",
+          data: null,
+        },
         { status: 400 }
       );
     }
 
-    // Ambil user dari database berdasarkan username
-    const [rows]: any = await db.query("SELECT * FROM user WHERE username = ?", [username]);
+    // Ambil user berdasarkan username
+    const [rows]: any = await db.query(
+      "SELECT * FROM user WHERE username = ?",
+      [username]
+    );
 
     if (!rows.length) {
       return NextResponse.json(
@@ -27,7 +34,7 @@ export async function POST(req: NextRequest) {
 
     const user = rows[0];
 
-    // Cek password
+    // Bandingkan password (input vs hash)
     const isPasswordValid = await bcrypt.compare(password, user.password);
     if (!isPasswordValid) {
       return NextResponse.json(
@@ -36,17 +43,24 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Login sukses, kirim data user tanpa password
-    const { password: _, ...userWithoutPassword } = user;
+    // Hilangkan password dari data response utama
+    const { password: _, ...userWithoutPassword } = user; // Ini menghapus hash password
 
-    return NextResponse.json(
-      { status: true, message: "Login berhasil", data: userWithoutPassword }
-    );
+    // Kirim response lengkap TANPA password
+    return NextResponse.json({
+      status: true,
+      message: "Login berhasil",
+      data: userWithoutPassword, // <= TIDAK ADA PASSWORD
+    });
 
   } catch (error: any) {
-    console.error(error);
+    console.error("Error login:", error);
     return NextResponse.json(
-      { status: false, message: error.message || "Terjadi kesalahan saat login", data: null },
+      {
+        status: false,
+        message: error.message || "Terjadi kesalahan saat login",
+        data: null,
+      },
       { status: 500 }
     );
   }
